@@ -1,8 +1,11 @@
 package com.example.core.di
 
 import android.content.Context
+import android.content.pm.PackageManager
 import com.example.core.apps.AndroidInstalledAppsSource
 import com.example.core.apps.InstalledAppsSource
+import com.example.core.capture.CameraDraftStore
+import com.example.core.capture.ScreenCaptureSessionManager
 import com.example.core.permissions.AndroidPermissionChecker
 import com.example.core.permissions.PermissionChecker
 import com.example.core.security.KeystoreCrypto
@@ -26,6 +29,13 @@ class AppContainer(context: Context) {
   val preferencesDataStore: WtmpPreferencesDataStore by lazy { WtmpPreferencesDataStore(appContext) }
   val storagePaths: LocalStoragePaths by lazy { LocalStoragePaths(appContext) }
   val keystoreCrypto: KeystoreCrypto by lazy { KeystoreCrypto() }
+  val cameraDraftStore: CameraDraftStore by lazy { CameraDraftStore(storagePaths) }
+  val screenCaptureSessionManager: ScreenCaptureSessionManager by lazy {
+    ScreenCaptureSessionManager()
+  }
+  val hasCameraHardware: Boolean by lazy {
+    appContext.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)
+  }
   val permissionChecker: PermissionChecker by lazy { AndroidPermissionChecker(appContext) }
   val installedAppsSource: InstalledAppsSource by lazy { AndroidInstalledAppsSource(appContext) }
   val usageStatsSource: UsageStatsSource by lazy {

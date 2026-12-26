@@ -54,38 +54,6 @@ fun PhaseModuleShellScreen(
 }
 
 @Composable
-fun ScreenCaptureIntroShell(
-  onBack: () -> Unit,
-  onViewPermissionDetails: () -> Unit,
-) {
-  PhaseModuleShellScreen(
-    title = "Screen capture",
-    description = "Before recording begins, Android shows its system consent prompt and keeps a visible notification and privacy indicator active. Live MediaProjection capture connects in Phase 8.",
-    phaseLabel = "Scheduled for Phase 8",
-    icon = WtmpIcons.ScreenCapture,
-    onBack = onBack,
-    primaryActionLabel = "Review capture disclosure",
-    onPrimaryAction = onViewPermissionDetails,
-  )
-}
-
-@Composable
-fun CameraCaptureShell(
-  onBack: () -> Unit,
-  onViewPermissionDetails: () -> Unit,
-) {
-  PhaseModuleShellScreen(
-    title = "Camera capture",
-    description = "Visible CameraX preview with explicit shutter button and review screen connects in Phase 7. Camera never activates secretly or in the background.",
-    phaseLabel = "Scheduled for Phase 7",
-    icon = WtmpIcons.Camera,
-    onBack = onBack,
-    primaryActionLabel = "Review camera permission",
-    onPrimaryAction = onViewPermissionDetails,
-  )
-}
-
-@Composable
 fun AppLockShell(onBack: () -> Unit) {
   PhaseModuleShellScreen(
     title = "App lock",

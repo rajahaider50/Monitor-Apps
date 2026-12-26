@@ -42,7 +42,8 @@ import com.example.ui.screens.AppDetailsScreen
 import com.example.ui.screens.AppLockShell
 import com.example.ui.screens.AppearanceSettingsScreen
 import com.example.ui.screens.AppsTabScreen
-import com.example.ui.screens.CameraCaptureShell
+import com.example.ui.screens.CameraCaptureScreen
+import com.example.ui.screens.CameraReviewScreen
 import com.example.ui.screens.DataManagementScreen
 import com.example.ui.screens.EventDetailsScreen
 import com.example.ui.screens.HomeScreen
@@ -54,7 +55,8 @@ import com.example.ui.screens.PermissionDetailsScreen
 import com.example.ui.screens.PhaseModuleShellScreen
 import com.example.ui.screens.PrivacyCenterScreen
 import com.example.ui.screens.PrivacyPolicyScreen
-import com.example.ui.screens.ScreenCaptureIntroShell
+import com.example.ui.screens.ScreenCaptureIntroScreen
+import com.example.ui.screens.ScreenCaptureSessionScreen
 import com.example.ui.screens.SecurityEventsScreen
 import com.example.ui.screens.SettingsTabScreen
 import com.example.ui.screens.SplashScreen
@@ -344,41 +346,102 @@ fun WtmpApp(viewModel: MainViewModel) {
         }
 
         composable(WtmpRoutes.SCREEN_CAPTURE_INTRO) {
-          ScreenCaptureIntroShell(
-            onBack = { navController.popBackStack() },
-            onViewPermissionDetails = {
+          val availableBytes = remember(uiState.screenCaptureState) {
+            viewModel.availableStorageBytes()
+          }
+          ScreenCaptureIntroScreen(
+            captureState = uiState.screenCaptureState,
+            availableStorageBytes = availableBytes,
+            onCaptureStarted = {
+              navController.navigate(WtmpRoutes.SCREEN_CAPTURE_SESSION)
+            },
+            onOpenActiveSession = {
+              navController.navigate(WtmpRoutes.SCREEN_CAPTURE_SESSION)
+            },
+            onOpenPermissionDetails = {
               navController.navigate(WtmpRoutes.permissionDetails(PermissionKey.SCREEN_CAPTURE.routeKey))
             },
+            onShowMessage = viewModel::showMessage,
+            onBack = { navController.popBackStack() },
           )
         }
 
         composable(WtmpRoutes.SCREEN_CAPTURE_SESSION) {
-          ScreenCaptureIntroShell(
-            onBack = { navController.popBackStack() },
-            onViewPermissionDetails = {
-              navController.navigate(WtmpRoutes.permissionDetails(PermissionKey.SCREEN_CAPTURE.routeKey))
+          val context = androidx.compose.ui.platform.LocalContext.current
+          ScreenCaptureSessionScreen(
+            captureState = uiState.screenCaptureState,
+            onStopRecording = {
+              com.example.core.capture.ScreenRecordingService.stopRecording(context)
+            },
+            onStartAnother = {
+              viewModel.resetScreenCaptureState()
+              navController.popBackStack()
+            },
+            onViewInMedia = {
+              viewModel.resetScreenCaptureState()
+              navController.navigate(WtmpRoutes.MEDIA) {
+                popUpTo(navController.graph.findStartDestination().id) {
+                  saveState = true
+                }
+                launchSingleTop = true
+                restoreState = true
+              }
+            },
+            onResetAndBack = {
+              viewModel.resetScreenCaptureState()
+              navController.popBackStack()
             },
           )
         }
 
         composable(WtmpRoutes.CAMERA_CAPTURE) {
-          CameraCaptureShell(
-            onBack = { navController.popBackStack() },
-            onViewPermissionDetails = {
+          CameraCaptureScreen(
+            hasCameraHardware = viewModel.hasCameraHardware,
+            createDraftTarget = viewModel::createPhotoDraftTarget,
+            onPhotoCaptured = { captureId, file, lensLabel ->
+              val draft = viewModel.registerPhotoDraft(captureId, file, lensLabel)
+              if (draft != null) {
+                navController.navigate(WtmpRoutes.cameraReview(captureId))
+              }
+              draft
+            },
+            onOpenCameraPermissionDetails = {
               navController.navigate(WtmpRoutes.permissionDetails(PermissionKey.CAMERA.routeKey))
             },
+            onPermissionStateChanged = viewModel::refreshPermissions,
+            onBack = { navController.popBackStack() },
           )
         }
 
         composable(
           route = WtmpRoutes.CAMERA_REVIEW,
           arguments = listOf(navArgument("captureId") { type = NavType.StringType }),
-        ) {
-          CameraCaptureShell(
-            onBack = { navController.popBackStack() },
-            onViewPermissionDetails = {
-              navController.navigate(WtmpRoutes.permissionDetails(PermissionKey.CAMERA.routeKey))
+        ) { entry ->
+          val captureId = Uri.decode(entry.arguments?.getString("captureId").orEmpty())
+          val draft = remember(captureId) { viewModel.getPhotoDraft(captureId) }
+          CameraReviewScreen(
+            draft = draft,
+            onSavePhoto = { pending ->
+              viewModel.savePhotoDraft(pending) {
+                navController.navigate(WtmpRoutes.MEDIA) {
+                  popUpTo(navController.graph.findStartDestination().id) {
+                    saveState = true
+                  }
+                  launchSingleTop = true
+                  restoreState = true
+                }
+              }
             },
+            onRetake = { id ->
+              viewModel.discardPhotoDraft(id)
+              navController.popBackStack()
+            },
+            onDelete = { id ->
+              viewModel.discardPhotoDraft(id)
+              viewModel.showMessage("Photo draft deleted.")
+              navController.popBackStack()
+            },
+            onBack = { navController.popBackStack() },
           )
         }
 

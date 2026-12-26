@@ -7,10 +7,16 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.core.apps.AppDetailMetadata
 import com.example.core.apps.InstalledAppsSource
+import com.example.core.capture.CameraDraftStore
+import com.example.core.capture.PendingPhotoCapture
+import com.example.core.capture.ScreenCaptureSessionManager
+import com.example.core.capture.ScreenCaptureSpecs
+import com.example.core.capture.ScreenCaptureState
 import com.example.core.common.WtmpFormatters
 import com.example.core.di.AppContainer
 import com.example.core.permissions.PermissionKey
 import com.example.core.permissions.PermissionStatus
+import com.example.core.security.LocalStoragePaths
 import com.example.core.usage.UsageQueryResult
 import com.example.core.usage.UsageRangeOption
 import com.example.core.usage.UsageReadOutcome
@@ -61,6 +67,7 @@ data class WtmpAppUiState(
   val recentEvents: List<SecurityEventEntity> = emptyList(),
   val allEvents: List<SecurityEventEntity> = emptyList(),
   val allMedia: List<MediaItemEntity> = emptyList(),
+  val screenCaptureState: ScreenCaptureState = ScreenCaptureState.Idle,
   val statusMessage: String? = null,
 ) {
   val usageByPackage: Map<String, Long>
@@ -79,6 +86,10 @@ class MainViewModel(
   private val permissionRepository: PermissionRepository,
   private val installedAppsSource: InstalledAppsSource,
   private val usageStatsSource: UsageStatsSource,
+  private val cameraDraftStore: CameraDraftStore,
+  private val screenCaptureSessionManager: ScreenCaptureSessionManager,
+  private val storagePaths: LocalStoragePaths,
+  val hasCameraHardware: Boolean,
 ) : ViewModel() {
 
   private val permissionsFlow = MutableStateFlow<Map<PermissionKey, PermissionStatus>>(emptyMap())
@@ -114,8 +125,9 @@ class MainViewModel(
     appsScanStateFlow,
     usageStateFlow,
     activeRangeFlow,
-  ) { scan, usage, range ->
-    LiveModulesSnapshot(scan, usage, range)
+    screenCaptureSessionManager.state,
+  ) { scan, usage, range, captureState ->
+    LiveModulesSnapshot(scan, usage, range, captureState)
   }
 
   val uiState: StateFlow<WtmpAppUiState> = combine(
@@ -156,6 +168,7 @@ class MainViewModel(
       recentEvents = lists.recentEvents,
       allEvents = lists.allEvents,
       allMedia = lists.allMedia,
+      screenCaptureState = modules.captureState,
       statusMessage = message,
     )
   }.stateIn(
@@ -304,6 +317,52 @@ class MainViewModel(
   fun getLaunchIntent(packageName: String): Intent? =
     installedAppsSource.getLaunchIntent(packageName)
 
+  // Phase 7: Camera draft management
+  fun createPhotoDraftTarget() = cameraDraftStore.createDraftFile()
+
+  fun registerPhotoDraft(captureId: String, file: java.io.File, lensLabel: String): PendingPhotoCapture? =
+    cameraDraftStore.registerCapturedDraft(captureId, file, lensLabel)
+
+  fun getPhotoDraft(captureId: String): PendingPhotoCapture? =
+    cameraDraftStore.getDraft(captureId)
+
+  fun savePhotoDraft(draft: PendingPhotoCapture, onSaved: () -> Unit) {
+    viewModelScope.launch {
+      val item = withContext(Dispatchers.IO) {
+        val title = "Photo ${WtmpFormatters.formatDateTime(draft.createdAtMs)}"
+        cameraDraftStore.commitDraft(draft.captureId, title)
+      }
+      if (item != null) {
+        mediaRepository.saveMedia(item)
+        securityEventRepository.logEvent(
+          eventType = "PHOTO_CAPTURED",
+          title = "Photo saved locally",
+          description = "Saved ${item.resolution} (${WtmpFormatters.formatBytes(item.sizeBytes)}) from ${draft.lensLabel.lowercase()} camera.",
+          reliabilityLabel = EventReliability.VERIFIED_LOCAL,
+          timestamp = draft.createdAtMs,
+        )
+        statusMessageFlow.value = "Photo saved to Media."
+        onSaved()
+      } else {
+        statusMessageFlow.value = "Could not save photo to private storage."
+      }
+    }
+  }
+
+  fun discardPhotoDraft(captureId: String) {
+    viewModelScope.launch(Dispatchers.IO) {
+      cameraDraftStore.discardDraft(captureId)
+    }
+  }
+
+  // Phase 8: Screen capture helpers
+  fun availableStorageBytes(): Long =
+    ScreenCaptureSpecs.availableBytesAt(storagePaths.recordingsDir)
+
+  fun resetScreenCaptureState() {
+    screenCaptureSessionManager.resetToIdle()
+  }
+
   fun showMessage(message: String) {
     statusMessageFlow.value = message
   }
@@ -375,6 +434,7 @@ class MainViewModel(
     val scan: AppsScanState,
     val usage: UsageUiState,
     val activeRange: UsageRangeOption,
+    val captureState: ScreenCaptureState,
   )
 
   private data class CoreSnapshot(
@@ -405,6 +465,10 @@ class MainViewModel(
             permissionRepository = container.permissionRepository,
             installedAppsSource = container.installedAppsSource,
             usageStatsSource = container.usageStatsSource,
+            cameraDraftStore = container.cameraDraftStore,
+            screenCaptureSessionManager = container.screenCaptureSessionManager,
+            storagePaths = container.storagePaths,
+            hasCameraHardware = container.hasCameraHardware,
           ) as T
         }
       }

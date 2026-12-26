@@ -175,11 +175,27 @@ fun HomeScreen(
           .testTag("home_media_metric_card"),
       )
 
+      val captureState = uiState.screenCaptureState
+      val isRecordingActive = captureState is com.example.core.capture.ScreenCaptureState.Recording
+      val captureSubtitle = when (captureState) {
+        is com.example.core.capture.ScreenCaptureState.Recording ->
+          "Recording video only (${captureState.width}×${captureState.height})"
+        is com.example.core.capture.ScreenCaptureState.Starting ->
+          "Starting session-based recording..."
+        is com.example.core.capture.ScreenCaptureState.Stopping ->
+          "Finalizing local recording..."
+        else -> stringResource(R.string.ds_capture_subtitle)
+      }
       WtmpCaptureSessionCard(
-        isActive = false,
+        isActive = isRecordingActive,
         title = stringResource(R.string.ds_capture_title),
-        subtitle = stringResource(R.string.ds_capture_subtitle),
-        actionLabel = "Set up",
+        subtitle = captureSubtitle,
+        elapsedText = if (captureState is com.example.core.capture.ScreenCaptureState.Recording) {
+          WtmpFormatters.formatClockDuration(captureState.elapsedMs)
+        } else {
+          null
+        },
+        actionLabel = if (isRecordingActive) "View session" else "Set up",
         onActionClick = onNavigateScreenCapture,
         modifier = Modifier.testTag("home_capture_card"),
       )

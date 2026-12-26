@@ -27,9 +27,9 @@
 4. **Phase 4 — Navigation, Onboarding & 5-Tab App Shell** (Done)
 5. **Phase 5 — Installed Apps Catalogue (`Apps` & `App Details`)** (Done)
 6. **Phase 6 — Usage Reports, Security Events & Home Dashboard** (Done)
-7. **Phase 7 — CameraX Capture (`Camera` & `Camera Review`)** (Next)
-8. **Phase 8 — Screen Capture (`MediaProjection` + Foreground Service)**
-9. **Phase 9 — Media Library, Playback (`Media3`) & Storage Manager**
+7. **Phase 7 — CameraX Capture (`Camera` & `Camera Review`)** (Done)
+8. **Phase 8 — Screen Capture (`MediaProjection` + Foreground Service)** (Done)
+9. **Phase 9 — Media Library, Playback (`Media3`) & Storage Manager** (Next)
 10. **Phase 10 — Privacy Center, App Lock, Settings, Final QA & `WTMP-V2.apk`**
 
 ---
@@ -92,16 +92,25 @@
   - Built real `ActivityTabScreen` (range selector `Today`/`7 days`/`30 days`, OS-reported summary card, accessible `Canvas` bar chart with `Chart`/`List` toggle, per-app ranked breakdown with relative bars, honest denied/empty/error states), `UsageDetailsScreen`, and `UsageSettingsScreen`.
   - Connected real live `Top apps` preview on `HomeScreen` (shown only when Usage Access is granted and OS data exists) and non-blocking usage refresh in `MainViewModel.init`.
   - Added `WtmpUsageAggregatorTest`, `WtmpAppsAndUsageIntegrationTest`, and `WtmpActivityUiTest`, plus updated `WtmpNavigationAndUiTest` for live Phase 5/6 flows.
-  - Verified build (`compile_applet` succeeded) and full test suite (`./gradlew :app:testDebugUnitTest`: **24/24 passed, 0 failed, 0 skipped, 0 errors**).
+  - Verified build (`compile_applet` succeeded) and full test suite (`./gradlew :app:testDebugUnitTest`: 24/24 passed).
+- **Phase 7 — CameraX Capture (`Camera` & `Camera Review`):**
+  - Enabled CameraX 1.5.0 deps (`camera-camera2`, `camera-core`, `camera-lifecycle`, `camera-view`) and declared `CAMERA` + optional `android.hardware.camera.any` (`required="false"`).
+  - Created `CameraDraftStore` (opaque capture IDs, real JPEG bounds reading, bounded EXIF-aware bitmap decoding, safe commit/discard in private app storage).
+  - Built `CameraCaptureScreen` (runtime permission flow, visible `PreviewView` bound strictly to Compose lifecycle, shutter button, lens switch when both lenses exist, honest no-camera/denied/error states) and `CameraReviewScreen` (Save to Media + Security Event, Retake, confirmed Delete).
+- **Phase 8 — Screen Capture (`MediaProjection` + Foreground Service):**
+  - Declared `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PROJECTION`, `POST_NOTIFICATIONS`, and non-exported `ScreenRecordingService` (`foregroundServiceType="mediaProjection"`). Zero `RECORD_AUDIO` permission (video-only MVP).
+  - Created `ScreenCaptureState` machine, `ScreenCaptureSpecs` (even H.264 dimensions capped at 1280px, 25 MB storage safety check, max file size cap), and `ScreenCaptureSessionManager`.
+  - Built Android 14+ compliant `ScreenRecordingService` (`startForeground` before `getMediaProjection`, `MediaProjection.Callback.onStop()`, ongoing notification with `Stop` action, `MediaRecorder` H.264 MP4, Room + Security Event persistence, corrupt-file cleanup).
+  - Built `ScreenCaptureIntroScreen` (disclosures, `POST_NOTIFICATIONS` request, `StatFs` check, real `createScreenCaptureIntent()` launcher) and `ScreenCaptureSessionScreen` (live elapsed clock, Stop button, Completed summary, Error/Retry state). Wired live capture status into `HomeScreen`.
+  - Added `WtmpCaptureSpecsTest`, `WtmpCaptureIntegrationTest`, and `WtmpCaptureUiTest`. Verified build (`compile_applet` succeeded) and full suite (`./gradlew :app:testDebugUnitTest`: **36/36 passed, 0 failed, 0 skipped, 0 errors**).
 
 ## Pending
-- Phases 7 through 10.
-- Final `WTMP-V2.apk` copy & Release Test Report (Phase 10).
+- Phases 9 and 10 (`Media3` playback/library/export, `BiometricPrompt` App Lock, final QA, and `WTMP-V2.apk`).
 
 ## Bugs & Known Limitations
 - **Resolved from Phase 1:** Temporary inline hex colors in `MainActivity.kt` replaced with centralized `WtmpTheme` tokens.
 - **Resolved in Phase 3 & 4:** Fixed `PermissionStatus.kt` `MODE_DEFAULT` fallback check for `OPSTR_GET_USAGE_STATS` and updated `WtmpNavigationAndUiTest.kt` to deny usage access via `RuleChain` prior to `MainActivity` launch.
 - **Resolved in Phase 5 & 6:** Moved `refreshUsageInternal()` after `initializedFlow.value = true` so Splash never blocks on `UsageStatsManager`; added `@VisibleForTesting WtmpDatabase.resetForTesting()` and DataStore cleanup between Robolectric UI test classes to guarantee full test isolation.
-- **Non-fatal warnings:** `AppOpsManager.unsafeCheckOpNoThrow` deprecation warning in `PermissionStatus.kt` and `createAndroidComposeRule` v2 deprecation warnings in Compose UI test files (tracked for Phase 10 cleanup).
-- **Environment limit:** No emulator or `adb` is available in this workspace; real-device hardware/OS tests (MediaProjection, CameraX, Usage Access Settings return on Android 12+, TalkBack) must be run on a physical Android 12+ phone.
+- **Non-fatal warnings:** `AppOpsManager.unsafeCheckOpNoThrow` deprecation warning in `PermissionStatus.kt` and `createAndroidComposeRule`/`createComposeRule` v2 deprecation warnings in Compose UI tests (tracked for Phase 10 cleanup).
+- **Environment limit:** No emulator or `adb` is available in this workspace; real-device hardware/OS tests (CameraX live viewfinder/shutter, MediaProjection system prompt + ongoing notification + DRM/FLAG_SECURE behavior, Usage Access return, TalkBack) must be run on a physical Android 12+ phone.
 - **Spec asset check note:** `01-WTMP-V2-Complete-Features-and-Ideas_e02ac75e.md` was listed on disk by `list_dir` and reviewed from the prompt text after `view_file` returned a path-not-found error on disk.
