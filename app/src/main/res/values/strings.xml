@@ -1,0 +1,53 @@
+<resources>
+    <string name="app_name">WTMP V2</string>
+    <string name="app_descriptor">Private Device Activity</string>
+    <string name="app_local_only_badge">Local-only storage</string>
+    <string name="cd_wtmp_logo">WTMP V2 logo</string>
+
+    <!-- Primary Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_apps">Apps</string>
+    <string name="nav_activity">Activity</string>
+    <string name="nav_media">Media</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Common Actions & States -->
+    <string name="action_cancel">Cancel</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_confirm">Confirm</string>
+    <string name="action_continue">Continue</string>
+    <string name="action_not_now">Not now</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_open_settings">Open Settings</string>
+    <string name="state_loading">Loading...</string>
+    <string name="status_active">Active</string>
+    <string name="status_not_active">Not active</string>
+    <string name="status_not_connected">Not connected</string>
+    <string name="status_on_device">On-device</string>
+
+    <!-- Appearance -->
+    <string name="appearance_dark">Dark</string>
+    <string name="appearance_light">Light</string>
+    <string name="appearance_system">System</string>
+
+    <!-- Phase 2 Design System Showcase Copy (honest, no fake stats) -->
+    <string name="ds_section_overview">Device overview</string>
+    <string name="ds_local_storage_title">Stored on this device</string>
+    <string name="ds_local_storage_subtitle">No cloud backend, accounts, or analytics.</string>
+    <string name="ds_capture_title">Screen capture</string>
+    <string name="ds_capture_subtitle">Starts only after your tap and Android consent.</string>
+    <string name="ds_section_appearance">Appearance preview</string>
+    <string name="ds_section_components">Component states</string>
+    <string name="ds_permission_usage_title">Usage Access</string>
+    <string name="ds_permission_usage_desc">Optional Android setting used to read OS-provided app usage duration.</string>
+    <string name="ds_metric_apps">Visible apps</string>
+    <string name="ds_metric_media">Saved media</string>
+    <string name="ds_metric_pending">Phase 3–9</string>
+    <string name="ds_empty_title">Ready for local data layer</string>
+    <string name="ds_empty_message">No demo statistics are shown. Real database and Android API values will connect starting in Phase 3.</string>
+    <string name="ds_storage_recordings">Recordings</string>
+    <string name="ds_storage_photos">Photos</string>
+    <string name="ds_storage_empty_total">0 B used</string>
+    <string name="ds_tab_placeholder_title">Coming in next phases</string>
+    <string name="ds_tab_placeholder_msg">Navigation routes and real data repositories will be connected in Phases 3 and 4.</string>
+</resources>

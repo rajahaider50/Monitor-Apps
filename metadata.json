@@ -1,0 +1,6 @@
+{
+  "name": "WTMP V2",
+  "description": "Local-first Android device activity and media manager with transparent, user-controlled permissions.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

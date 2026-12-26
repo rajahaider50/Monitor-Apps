@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Only expose explicit export subdirectory for user-initiated Sharesheet actions -->
+    <files-path
+        name="wtmp_exports"
+        path="exports/" />
+    <files-path
+        name="wtmp_photos"
+        path="captures/photos/" />
+    <files-path
+        name="wtmp_recordings"
+        path="captures/recordings/" />
+</paths>

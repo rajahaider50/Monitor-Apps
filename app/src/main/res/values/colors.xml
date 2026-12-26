@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="wtmp_icon_background">#161E29</color>
+    <color name="wtmp_primary_dark">#70A7FF</color>
+    <color name="wtmp_secondary_dark">#8DD9C5</color>
+    <color name="wtmp_surface_dark">#121923</color>
+    <color name="wtmp_bg_dark">#0B0F14</color>
+    <color name="wtmp_bg_light">#F5F7FA</color>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+</resources>
